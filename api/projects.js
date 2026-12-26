@@ -1,25 +1,30 @@
 import { sql } from './db.js';
 import { verifyAdminToken } from './auth.js';
+import { cacheProjects, getCachedProjects, invalidateProjectsCache } from '../backend/cache.js';
 
 export default async function handler(req, res) {
   // CORS & Cache-Control Headers
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
-  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0');
-  res.setHeader('Pragma', 'no-cache');
-  res.setHeader('Expires', '0');
 
   if (req.method === 'OPTIONS') {
     return res.status(200).end();
   }
 
-  // 1. GET ALL PROJECTS (Public - Always Fresh from Neon DB)
+  // 1. GET ALL PROJECTS (Public, cached in Redis for five minutes)
   if (req.method === 'GET') {
     try {
+      const cachedProjects = await getCachedProjects();
+      if (Array.isArray(cachedProjects)) {
+        res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=60, stale-while-revalidate=300');
+        return res.status(200).json({ success: true, count: cachedProjects.length, data: cachedProjects });
+      }
       const projects = await sql`
         SELECT * FROM projects ORDER BY id ASC;
       `;
+      await cacheProjects(projects);
+      res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=60, stale-while-revalidate=300');
       return res.status(200).json({ success: true, count: projects.length, data: projects });
     } catch (error) {
       console.error('Fetch projects error:', error);
@@ -68,6 +73,7 @@ export default async function handler(req, res) {
         )
         RETURNING *;
       `;
+      await invalidateProjectsCache();
 
       return res.status(201).json({
         success: true,
@@ -123,6 +129,7 @@ export default async function handler(req, res) {
         WHERE id = ${Number(id)}
         RETURNING *;
       `;
+      await invalidateProjectsCache();
 
       if (updated.length === 0) {
         return res.status(404).json({ success: false, message: 'Project not found' });
@@ -169,6 +176,7 @@ export default async function handler(req, res) {
       const deleted = await sql`
         DELETE FROM projects WHERE id = ${Number(id)} RETURNING id, title;
       `;
+      await invalidateProjectsCache();
 
       if (deleted.length === 0) {
         return res.status(404).json({ success: false, message: 'Project not found or already deleted' });

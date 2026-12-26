@@ -1,15 +1,23 @@
 import { Router } from 'express';
 import { sql } from '../config/db.js';
 import { verifyAdmin } from '../middleware/auth.js';
+import { cacheProjects, getCachedProjects, invalidateProjectsCache } from '../cache.js';
 
 const router = Router();
 
 // 1. GET ALL PROJECTS (Public)
 router.get('/', async (req, res) => {
   try {
+    const cachedProjects = await getCachedProjects();
+    if (Array.isArray(cachedProjects)) {
+      res.set('Cache-Control', 'public, max-age=0, s-maxage=60, stale-while-revalidate=300');
+      return res.status(200).json({ success: true, count: cachedProjects.length, data: cachedProjects });
+    }
     const projects = await sql`
       SELECT * FROM projects ORDER BY id ASC;
     `;
+    await cacheProjects(projects);
+    res.set('Cache-Control', 'public, max-age=0, s-maxage=60, stale-while-revalidate=300');
     return res.status(200).json({ success: true, count: projects.length, data: projects });
   } catch (error) {
     console.error('Fetch projects error:', error);
@@ -48,6 +56,7 @@ router.post('/', verifyAdmin, async (req, res) => {
       )
       RETURNING *;
     `;
+    await invalidateProjectsCache();
 
     return res.status(201).json({
       success: true,
@@ -99,6 +108,7 @@ router.put('/', verifyAdmin, async (req, res) => {
       WHERE id = ${Number(id)}
       RETURNING *;
     `;
+    await invalidateProjectsCache();
 
     if (updated.length === 0) {
       return res.status(404).json({ success: false, message: 'Project not found' });
@@ -126,6 +136,7 @@ router.delete('/', verifyAdmin, async (req, res) => {
     const deleted = await sql`
       DELETE FROM projects WHERE id = ${Number(id)} RETURNING id, title;
     `;
+    await invalidateProjectsCache();
 
     if (deleted.length === 0) {
       return res.status(404).json({ success: false, message: 'Project not found' });

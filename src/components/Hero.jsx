@@ -97,11 +97,11 @@ const Hero = () => {
                 {slides[currentSlide].subtitle}
               </span>
               
-              <h1 className="text-3xl sm:text-4xl lg:text-6xl font-sans font-black text-white leading-tight tracking-tight uppercase">
+              <h1 className="text-4xl sm:text-5xl lg:text-7xl font-sans font-bold text-white leading-[1.1] tracking-tight uppercase">
                 {slides[currentSlide].title}
               </h1>
               
-              <p className="text-slate-200 font-sans text-sm sm:text-base max-w-2xl leading-relaxed font-medium">
+              <p className="text-slate-200 font-sans text-sm sm:text-base max-w-2xl leading-[1.6] font-normal">
                 {slides[currentSlide].desc}
               </p>
             </motion.div>

@@ -1,10 +1,9 @@
-@import url('https://fonts.googleapis.com/css2?family=Google+Sans:ital,opsz,wght@0,17..18,400..700;1,17..18,400..700&family=Kumbh+Sans:wght,YOPQ@100..900,300&family=Nunito+Sans:ital,opsz,wght@0,6..12,200..1000;1,6..12,200..1000&family=Nunito:ital,wght@0,200..1000;1,200..1000&family=Questrial&display=swap');
 @import "tailwindcss";
 
 @theme {
   /* Font Family Mappings */
-  --font-sans: "Nunito Sans", "Nunito", sans-serif;
-  --font-serif: "Kumbh Sans", "Google Sans", sans-serif;
+  --font-sans: "Helvetica Neue", Arial, sans-serif;
+  --font-serif: "Helvetica Neue", Arial, sans-serif;
   
   /* Premium Corporate Light Theme (Vibrant Red-Orange & Slate Navy) */
   --color-navy: #0c1424;          /* Deep Charcoal Slate Navy */
@@ -33,7 +32,7 @@
     overflow-x: hidden;
   }
   
-  /* Headings use the premium geometric Kumbh Sans / Google Sans */
+  /* Use one Helvetica Neue style family across body copy and headings. */
   h1, h2, h3, h4, h5, h6, .font-serif {
     font-family: var(--font-serif);
     color: #0f172a;                   /* Slate-900 for headings */
@@ -42,6 +41,13 @@
   /* Smooth scroll */
   html {
     scroll-behavior: smooth;
+  }
+}
+
+@layer utilities {
+  .font-black,
+  .font-extrabold {
+    font-weight: 600;
   }
 }
 

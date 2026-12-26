@@ -3,16 +3,10 @@ import { projectsList as fallbackProjects } from '../data/projectsData';
 const API_BASE = import.meta.env.VITE_API_URL || '/api';
 
 export const api = {
-  // Fetch all projects directly from backend database (no-cache)
+  // Fetch public project data; Redis caches the server-side query.
   async getProjects() {
     try {
-      const res = await fetch(`${API_BASE}/projects?_t=${Date.now()}`, {
-        cache: 'no-store',
-        headers: {
-          'Cache-Control': 'no-cache',
-          Pragma: 'no-cache'
-        }
-      });
+      const res = await fetch(`${API_BASE}/projects`);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       if (data && data.success && Array.isArray(data.data)) {
